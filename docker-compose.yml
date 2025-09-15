@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  # 前端应用
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - \"80:80\"
+    environment:
+      - NODE_ENV=production
+    networks:
+      - pig-farm-network
+    restart: unless-stopped
+
+  # 后端API服务（示例配置）
+  backend:
+    image: pig-farm-backend:latest
+    ports:
+      - \"3000:3000\"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://user:password@postgres:5432/pig_farm
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - pig-farm-network
+    restart: unless-stopped
+
+  # 数据库
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=pig_farm
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - pig-farm-network
+    restart: unless-stopped
+
+  # Redis缓存
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    networks:
+      - pig-farm-network
+    restart: unless-stopped
+
+  # Nginx负载均衡器（可选）
+  nginx-lb:
+    image: nginx:alpine
+    ports:
+      - \"443:443\"
+    volumes:
+      - ./nginx-lb.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/nginx/ssl
+    depends_on:
+      - frontend
+    networks:
+      - pig-farm-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  pig-farm-network:
+    driver: bridge
