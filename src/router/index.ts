@@ -39,6 +39,12 @@ const router = createRouter({
               name: 'pig-detail',
               component: () => import('@/views/PigManagement/Detail.vue'),
               meta: { title: '猪只详情' }
+            },
+            {
+              path: 'breeding',
+              name: 'pig-breeding',
+              component: () => import('@/views/PigManagement/Breeding.vue'),
+              meta: { title: '繁殖管理' }
             }
           ]
         },
